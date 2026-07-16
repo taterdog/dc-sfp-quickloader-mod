@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.6-preview.1 - 2026-07-16
+
+- Add a small pre-mod repair plugin for the known malformed generated
+  `UnityEngine.CoreModule.dll` that can prevent MelonLoader's IL2CPP support
+  module and gameplay mods from loading.
+- Ship one ready-to-merge `Mods` + `Plugins` package for Windows Steam and for
+  the Windows game running through Steam Proton on Linux or Steam Deck.
+- Remove hardcoded development paths and use MelonLoader's platform-neutral
+  game and user-data locations at runtime.
+- Continue with the default `F` key, with a warning, if the configuration file
+  is malformed or unavailable.
+- Validate both shipped DLLs as revision-neutral, IL-only AnyCPU assemblies
+  without native-library references.
+
 ## v0.1.5-preview.1 - 2026-07-15
 
 - Fix quick loading for customer and DMZ switch panels built into the map.

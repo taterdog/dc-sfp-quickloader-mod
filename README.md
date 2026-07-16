@@ -15,17 +15,24 @@ into compatible empty ports on the switch you are looking at.
 - Leaves incompatible or excess modules in the box.
 - Keeps the game's normal `E` interaction available by using `F` by default.
 - Lets you change the activation key in a small text configuration file.
+- Includes a pre-mod repair for a known generated-assembly defect that can stop
+  MelonLoader's IL2CPP support module and gameplay mods from loading.
 
 ## Requirements and tested environment
 
 - The Steam version of **Data Center** (app `4170200`).
-- MelonLoader configured for the game's .NET 6 IL2CPP runtime.
+- MelonLoader `0.7.3` configured for the game's .NET 6 IL2CPP runtime.
+- One successful MelonLoader launch so `MelonLoader/Il2CppAssemblies` exists.
 - A keyboard; controller and mouse bindings are not currently supported.
 
-The preview was tested with Data Center build `24198836`, Unity
+One managed package supports Data Center on Windows Steam and the Windows game
+running through Steam Proton on Linux or Steam Deck. There is no separate
+native-Linux DLL. The same `Mods` and `Plugins` files are used on both hosts.
+
+The preview was tested at runtime with Data Center build `24198836`, Unity
 `6000.4.12f1`, MelonLoader `0.7.3 Open-Beta`, .NET `6.0.36`, and Proton `11.0`.
-Other environments may work but have not been verified yet. Game updates can
-require an updated mod release.
+The package passed platform-portability checks, but a native Windows runtime
+smoke test is still pending. Game updates can require an updated mod release.
 
 This mod is not affiliated with Waseku, Data Center, Steam, or MelonLoader.
 
@@ -35,28 +42,43 @@ This mod is not affiliated with Waseku, Data Center, Steam, or MelonLoader.
 2. Install MelonLoader for Data Center if it is not already installed, launch
    the game once, and quit again.
 3. Download
-   [`DataCenterSfpQuickLoad-v0.1.5-preview.1.zip`](releases/v0.1.5-preview.1/DataCenterSfpQuickLoad-v0.1.5-preview.1.zip).
+   [`DataCenterSfpQuickLoad-v0.1.6-preview.1.zip`](releases/v0.1.6-preview.1/DataCenterSfpQuickLoad-v0.1.6-preview.1.zip).
 4. In Steam, open **Data Center > Manage > Browse local files**.
-5. If the opened Data Center installation folder does not contain a `Mods`
-   folder, create a new folder there and name it exactly `Mods` with a capital
-   `M`. It must be directly inside the Data Center installation folder, beside
-   `Data Center.exe` and the `MelonLoader` folder—not inside `MelonLoader`.
-   If the `MelonLoader` folder is also missing, install MelonLoader and launch
-   the game once before continuing.
-6. Extract these two files from the ZIP directly into `Mods`:
+5. Merge the ZIP's `Mods` and `Plugins` folders into the Data Center folder
+   Steam opened. If either folder is missing, create it directly beside
+   `Data Center.exe` and `MelonLoader`, with the exact capitalization shown:
 
    ```text
-   DataCenterSfpQuickLoad.dll
-   DataCenterSfpQuickLoad.deps.json
+   Data Center/
+     Data Center.exe
+     MelonLoader/
+     Mods/
+       DataCenterSfpQuickLoad.dll
+       DataCenterSfpQuickLoad.deps.json
+     Plugins/
+       DataCenterCoreModuleRepair.dll
+       DataCenterCoreModuleRepair.deps.json
    ```
 
-7. Start Data Center. `MelonLoader/Latest.log` should contain both the mod name
-   and `Data Center SFP Quick Load loaded.`
+   Do not put either folder inside `MelonLoader`. On Linux, use the game folder
+   opened by Steam rather than a `compatdata` directory.
+6. Start Data Center. `MelonLoader/Latest.log` should list `Data Center
+   CoreModule Repair` and `Data Center SFP Quick Load v0.1.6`, followed by the
+   normal initialization messages.
 
 The ZIP checksum is published beside it in
-[`SHA256SUMS`](releases/v0.1.5-preview.1/SHA256SUMS), and hashes for the two
-extracted files are in
-[`CONTENTS_SHA256SUMS`](releases/v0.1.5-preview.1/CONTENTS_SHA256SUMS).
+[`SHA256SUMS`](releases/v0.1.6-preview.1/SHA256SUMS), and hashes for all five
+packaged files are in
+[`CONTENTS_SHA256SUMS`](releases/v0.1.6-preview.1/CONTENTS_SHA256SUMS).
+
+### Why the Plugins files are included
+
+Some Data Center updates make MelonLoader regenerate an invalid
+`UnityEngine.CoreModule.dll`. The small Data Center CoreModule Repair plugin
+runs before mods load, repairs only that known generated-metadata defect,
+validates the result, and preserves a content-addressed backup. It does not
+bundle or replace any Unity or game assembly. The shared plugin is managed
+.NET 6 code and is the same on Windows and Linux/Proton.
 
 ## Use
 
@@ -96,14 +118,16 @@ ActivationKey=F
 Set `ActivationKey` to a Unity Input System keyboard key name such as `G`, `V`,
 `Space`, `Digit1`, or `LeftShift`, then restart the game. Invalid values fall
 back to `F` and produce a warning in `MelonLoader/Latest.log`. Key conflicts are
-not detected automatically.
+not detected automatically. If the configuration file cannot be read or
+created, the mod also logs a warning and continues with `F`.
 
 ## Upgrade
 
 1. Fully quit Data Center.
-2. Replace both mod files in `Mods` with the files from the new package.
-3. Remove stale renamed or duplicate copies of the DLL.
-4. Restart the game and verify the version in `MelonLoader/Latest.log`.
+2. Merge the new package's `Mods` and `Plugins` folders into the Data Center
+   installation, replacing all four existing files.
+3. Remove stale renamed or duplicate copies of either DLL.
+4. Restart the game and verify both components in `MelonLoader/Latest.log`.
 
 Your configuration file remains in `UserData` during an upgrade.
 
@@ -116,6 +140,14 @@ DataCenterSfpQuickLoad.dll
 DataCenterSfpQuickLoad.deps.json
 ```
 
+Remove these shared files from `Plugins` only if no other installed Data Center
+mod uses the CoreModule repair plugin:
+
+```text
+DataCenterCoreModuleRepair.dll
+DataCenterCoreModuleRepair.deps.json
+```
+
 Optionally remove `UserData/DataCenterSfpQuickLoad.cfg` to delete the saved key
 setting, then restart the game.
 
@@ -123,13 +155,18 @@ setting, then restart the game.
 
 ### The mod does not load
 
-- Confirm both files are directly inside `Data Center/Mods`.
-- If `Mods` is missing, fully quit the game and create it directly inside the
-  Data Center installation folder. Name it exactly `Mods`; do not create it
+- Confirm the two Quick Load files are directly inside `Data Center/Mods` and
+  the two CoreModule Repair files are directly inside `Data Center/Plugins`.
+- If `Mods` or `Plugins` is missing, fully quit the game and create it directly
+  inside the Data Center installation folder. Do not create either folder
   inside `MelonLoader` or leave the files inside the downloaded ZIP.
 - Confirm MelonLoader itself starts and uses its .NET 6 runtime.
-- Remove duplicate or renamed copies of the mod.
-- Search `Data Center/MelonLoader/Latest.log` for `Data Center SFP Quick Load`.
+- Remove duplicate or renamed copies of either DLL.
+- If the log ends with `No Support Module Loaded!`, confirm the repair files are
+  in the top-level `Plugins` folder, confirm the game folder is writable, and
+  restart the game.
+- Search `Data Center/MelonLoader/Latest.log` for both `Data Center CoreModule
+  Repair` and `Data Center SFP Quick Load`.
 
 ### Pressing the key does nothing
 
